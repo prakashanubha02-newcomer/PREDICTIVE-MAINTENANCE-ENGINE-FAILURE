@@ -1,4 +1,4 @@
-
+%%writefile predictive-maintenance-engine-failure/data/data_register.py
 import pandas as pd
 from pathlib import Path
 
