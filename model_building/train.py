@@ -44,7 +44,7 @@ import matplotlib.pyplot as plt
 warnings.filterwarnings("ignore")
 
 # ==================================================
-# 1. DEFINE PROJECT PATHS
+# 1. DEFINE PROJECT PATHS AND CONFIGURATIONS
 # ==================================================
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
@@ -58,6 +58,7 @@ REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 TARGET = "Engine Condition"
 RANDOM_STATE = 42
+SCORING = "balanced_accuracy"
 
 # ==================================================
 # 2. LOAD PREPARED DATA
@@ -122,7 +123,6 @@ cv = StratifiedKFold(
     random_state=RANDOM_STATE
 )
 
-SCORING = "recall"
 
 # ==================================================
 # 5. DEFINE MODELS AND SEARCH PARAMETERS
@@ -249,7 +249,7 @@ with mlflow.start_run(
         grid = GridSearchCV(
             estimator=config["pipeline"],
             param_grid=config["params"],
-            scoring=SCORING,
+            scoring= SCORING,
             cv=cv,
             n_jobs=-1,
             refit=True,
@@ -283,7 +283,7 @@ with mlflow.start_run(
             mlflow.log_param("model_name", model_name)
             mlflow.log_param("tuning_method", "GridSearchCV")
             mlflow.log_param("cv_folds", 5)
-            mlflow.log_param("scoring", "recall")
+            mlflow.log_param("scoring", "balanced_accuracy")
 
             mlflow.log_params({
                 key: str(value)
@@ -291,11 +291,11 @@ with mlflow.start_run(
             })
 
             mlflow.log_metric(
-                "cv_best_recall", float(cv_recall)
+                "cv_best_balanced_accuracy", float(cv_recall)
             )
 
             mlflow.log_metric(
-                "cv_recall_std", float(cv_std)
+                "cv_balanced_accuracy_std", float(cv_std)
             )
 
             # Log every parameter combination
@@ -314,14 +314,14 @@ with mlflow.start_run(
                     })
 
                     mlflow.log_metric(
-                        "mean_cv_recall",
+                        "mean_cv_balanced_accuracy",
                         float(grid.cv_results_[
                             "mean_test_score"
                         ][idx])
                     )
 
                     mlflow.log_metric(
-                        "std_cv_recall",
+                        "std_cv_balanced_accuracy",
                         float(grid.cv_results_[
                             "std_test_score"
                         ][idx])
@@ -329,14 +329,14 @@ with mlflow.start_run(
 
         results.append({
             "Model": model_name,
-            "Best CV Recall": cv_recall,
-            "CV Recall Std": cv_std,
+            "Best CV Balanced Acc": cv_recall,
+            "CV Balanced Acc Std": cv_std,
             "Best Parameters": str(grid.best_params_)
         })
 
         print("Best Parameters:", grid.best_params_)
-        print("Mean CV Recall:", round(cv_recall, 4))
-        print("CV Recall Std:", round(cv_std, 4))
+        print("Mean CV Balanced Acc:", round(cv_recall, 4))
+        print("CV Balanced Acc Std:", round(cv_std, 4))
 
 # ==================================================
 # 8. COMPARE MODELS
@@ -345,7 +345,7 @@ with mlflow.start_run(
 comparison = pd.DataFrame(results)
 
 comparison = comparison.sort_values(
-    by="Best CV Recall",
+    by="Best CV Balanced Acc",
     ascending=False
 ).reset_index(drop=True)
 
@@ -358,7 +358,7 @@ comparison.to_csv(
 )
 
 # ==================================================
-# 9. SELECT BEST MODEL USING CV RECALL
+# 9. SELECT BEST MODEL USING CV BALANCED ACCURACY
 # ==================================================
 
 best_model_name = comparison.iloc[0]["Model"]
@@ -489,7 +489,7 @@ metadata = {
     "positive_class": 1,
     "negative_class": 0,
     "selected_model": best_model_name,
-    "selection_metric": "Cross-validation Recall",
+    "selection_metric": "Cross-validation Balanced Accuracy",
     "cv_folds": 5,
     "test_metrics": {
         key: round(float(value), 4)
@@ -512,3 +512,4 @@ print("Selected model:", best_model_name)
 print("Saved model:", MODEL_DIR / "best_engine_condition_model.joblib")
 print("MLflow tracking directory: mlruns/")
 print("Evaluation artifacts:", REPORT_DIR)
+
